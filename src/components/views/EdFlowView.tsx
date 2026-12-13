@@ -1,7 +1,9 @@
 import * as React from 'react'
+import { motion } from 'framer-motion'
 import { CheckCircle2, Clock } from 'lucide-react'
 import type { EdBoarder } from '@/data/hospitalData'
 import { EdBoardersForecast } from '@/components/EdBoardersForecast'
+import { PageReveal, SectionReveal } from '@/components/motion/MotionPrimitives'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -27,8 +29,8 @@ export function EdFlowView({
   const activeCount = boarders.filter((b) => b.status !== 'placed').length
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <PageReveal>
+      <SectionReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink)] leading-[34px]">
             ED flow
@@ -43,15 +45,17 @@ export function EdFlowView({
             {boarders.filter((b) => b.status === 'bed-held').length} beds held by agent
           </Badge>
         </div>
-      </div>
+      </SectionReveal>
 
-      <EdBoardersForecast
-        pendingCount={pendingAgentCount}
-        approvedCount={approvedAgentCount}
-        currentBoarders={Math.max(activeCount + 13, activeCount)}
-      />
+      <SectionReveal>
+        <EdBoardersForecast
+          pendingCount={pendingAgentCount}
+          approvedCount={approvedAgentCount}
+          currentBoarders={Math.max(activeCount + 13, activeCount)}
+        />
+      </SectionReveal>
 
-      <div className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] overflow-hidden">
+      <SectionReveal className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[var(--color-rule)] bg-[var(--color-panel)] flex items-center justify-between">
           <span className="text-[14px] font-semibold text-[var(--color-ink)]">
             Priority ED boarders queue
@@ -74,8 +78,14 @@ export function EdFlowView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-rule)] text-[13.5px]">
-              {boarders.map((b) => (
-                <tr key={b.id} className="hover:bg-[var(--color-panel)]/70 transition-colors">
+              {boarders.map((b, idx) => (
+                <motion.tr
+                  key={b.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.08 + idx * 0.03, duration: 0.28 }}
+                  className="hover:bg-[var(--color-panel)]/70 transition-colors"
+                >
                   <td className="py-3 px-4 font-semibold text-[var(--color-ink)]">
                     {b.patientName}{' '}
                     <span className="font-normal text-[var(--color-muted)]">({b.age})</span>
@@ -123,12 +133,12 @@ export function EdFlowView({
                       </Button>
                     )}
                   </td>
-                </tr>
+                </motion.tr>
               ))}
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </SectionReveal>
+    </PageReveal>
   )
 }

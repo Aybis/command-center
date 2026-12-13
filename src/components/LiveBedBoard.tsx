@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { motion } from 'framer-motion'
 import type { Bed, BedStatus, HospitalUnit } from '@/data/hospitalData'
 import { cn } from '@/lib/utils'
 
@@ -114,15 +115,23 @@ export function LiveBedBoard({
             : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'
         )}
       >
-        {units.map((unit) => {
+        {units.map((unit, unitIdx) => {
           const occupied = unit.beds.filter((b) => b.status === 'occupied').length
           const pct = Math.round((occupied / unit.beds.length) * 100)
           const isHot = pct >= 95
           const isWarm = pct >= 90 && pct < 95
 
           return (
-            <div
+            <motion.div
               key={unit.id}
+              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{
+                delay: 0.08 + unitIdx * 0.03,
+                duration: 0.34,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              whileHover={{ y: -2 }}
               className="rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-panel)] p-2.5 flex flex-col gap-2 hover:border-[#0075de]/40 transition-colors"
             >
               <div className="flex items-center justify-between gap-1">
@@ -167,7 +176,7 @@ export function LiveBedBoard({
                   )
                 })}
               </div>
-            </div>
+            </motion.div>
           )
         })}
       </div>

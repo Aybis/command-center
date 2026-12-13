@@ -1,7 +1,9 @@
 import * as React from 'react'
+import { motion } from 'framer-motion'
 import { Search } from 'lucide-react'
 import type { Bed, BedStatus, HospitalUnit } from '@/data/hospitalData'
 import { BED_STATUS_META, LiveBedBoard } from '@/components/LiveBedBoard'
+import { PageReveal, SectionReveal } from '@/components/motion/MotionPrimitives'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -41,8 +43,8 @@ export function BedBoardView({
   }, [units, selectedUnitFilter, statusFilter, search])
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <PageReveal>
+      <SectionReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink)] leading-[34px]">
             Bed board
@@ -89,22 +91,24 @@ export function BedBoardView({
             />
           </div>
         </div>
-      </div>
+      </SectionReveal>
 
       {/* Interactive visual grid */}
-      <LiveBedBoard
-        units={
-          selectedUnitFilter === 'all'
-            ? units
-            : units.filter((u) => u.id === selectedUnitFilter)
-        }
-        onSelectBed={onSelectBed}
-        onSelectUnit={(id) => onSelectUnitFilter(id === selectedUnitFilter ? 'all' : id)}
-        compact={false}
-      />
+      <SectionReveal>
+        <LiveBedBoard
+          units={
+            selectedUnitFilter === 'all'
+              ? units
+              : units.filter((u) => u.id === selectedUnitFilter)
+          }
+          onSelectBed={onSelectBed}
+          onSelectUnit={(id) => onSelectUnitFilter(id === selectedUnitFilter ? 'all' : id)}
+          compact={false}
+        />
+      </SectionReveal>
 
       {/* Detailed Bed Directory Table */}
-      <div className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] overflow-hidden">
+      <SectionReveal className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[var(--color-rule)] bg-[var(--color-panel)] flex items-center justify-between">
           <span className="text-[14px] font-semibold text-[var(--color-ink)]">
             Bed roster ({filteredBeds.length})
@@ -126,7 +130,7 @@ export function BedBoardView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-rule)] text-[13.5px]">
-              {filteredBeds.slice(0, 30).map((bed) => {
+              {filteredBeds.slice(0, 30).map((bed, idx) => {
                 const meta = BED_STATUS_META[bed.status]
                 const tone =
                   bed.status === 'clean'
@@ -139,8 +143,11 @@ export function BedBoardView({
                           ? 'red'
                           : 'neutral'
                 return (
-                  <tr
+                  <motion.tr
                     key={bed.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(idx * 0.02, 0.35), duration: 0.25 }}
                     className="hover:bg-[var(--color-panel)]/70 transition-colors"
                   >
                     <td className="py-2.5 px-4 font-mono-tech font-medium text-[var(--color-ink)]">
@@ -210,13 +217,13 @@ export function BedBoardView({
                         </Button>
                       )}
                     </td>
-                  </tr>
+                  </motion.tr>
                 )
               })}
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </SectionReveal>
+    </PageReveal>
   )
 }

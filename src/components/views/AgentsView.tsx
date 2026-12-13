@@ -1,6 +1,8 @@
 import * as React from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Check, CheckCircle2, Pause, Play, Sparkles, X } from 'lucide-react'
 import type { AgentProposal, LiveAgent } from '@/data/hospitalData'
+import { PageReveal, SectionReveal } from '@/components/motion/MotionPrimitives'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -33,8 +35,8 @@ export function AgentsView({
   const approvedCount = proposals.filter((p) => p.status === 'approved').length
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <PageReveal className="gap-6">
+      <SectionReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink)] leading-[34px]">
             Agent inbox & fleet
@@ -67,13 +69,17 @@ export function AgentsView({
             </button>
           ))}
         </div>
-      </div>
+      </SectionReveal>
 
       {/* Proposals List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 flex flex-col gap-3">
           {filtered.length === 0 ? (
-            <div className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-panel)] p-8 text-center">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-panel)] p-8 text-center"
+            >
               <CheckCircle2 className="w-7 h-7 text-[#03c1ba] mx-auto mb-2" />
               <div className="text-[15px] font-semibold text-[var(--color-ink)]">
                 No proposals in this view
@@ -81,13 +87,23 @@ export function AgentsView({
               <p className="text-[13px] text-[var(--color-muted)] mt-1">
                 Agents continuously analyze Epic ADT events and will notify you when action is needed.
               </p>
-            </div>
+            </motion.div>
           ) : (
-            filtered.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] p-5"
-              >
+            <AnimatePresence initial={false} mode="popLayout">
+              {filtered.map((item, idx) => (
+                <motion.div
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 28, scale: 0.96 }}
+                  transition={{
+                    delay: Math.min(idx * 0.04, 0.2),
+                    duration: 0.34,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] p-5"
+                >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -139,13 +155,14 @@ export function AgentsView({
                     </Button>
                   </div>
                 )}
-              </div>
-            ))
+              </motion.div>
+              ))}
+            </AnimatePresence>
           )}
         </div>
 
         {/* Right: Active Agent Fleet Controls */}
-        <div className="lg:col-span-4 rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] p-5">
+        <SectionReveal className="lg:col-span-4 rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] p-5">
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="w-4 h-4 text-[#a361ff]" />
             <h2 className="text-[16px] font-bold text-[var(--color-ink)]">Agent fleet</h2>
@@ -198,8 +215,8 @@ export function AgentsView({
               </div>
             ))}
           </div>
-        </div>
+        </SectionReveal>
       </div>
-    </div>
+    </PageReveal>
   )
 }

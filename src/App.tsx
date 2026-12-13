@@ -34,6 +34,7 @@ import { StaffingView } from '@/components/views/StaffingView'
 import { AgentsView } from '@/components/views/AgentsView'
 import { ReportsView } from '@/components/views/ReportsView'
 import { Dialog } from '@/components/ui/dialog'
+import { PageReveal, SectionReveal } from '@/components/motion/MotionPrimitives'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -435,130 +436,131 @@ export function App() {
 
         <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: [0.25, 1, 0.33, 1] }}
-            >
-              {activeTab === 'command' && (
-                <div className="flex flex-col gap-5">
-                  {/* Command Center Header */}
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                    <div>
-                      <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.0347em] leading-[36px] text-[var(--color-ink)]">
-                        Command center
-                      </h1>
-                      <p className="text-[13.5px] text-[var(--color-muted)] mt-1">
-                        Fri, Nov 20 · 2:40 PM · Live from {facility.ehrSource}, updated 1 min ago
-                      </p>
+            {!locked && (
+              <motion.div
+                key={`${activeTab}-live`}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {activeTab === 'command' && (
+                  <PageReveal>
+                    {/* Command Center Header */}
+                    <SectionReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                      <div>
+                        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.0347em] leading-[36px] text-[var(--color-ink)]">
+                          Command center
+                        </h1>
+                        <p className="text-[13.5px] text-[var(--color-muted)] mt-1">
+                          Fri, Nov 20 · 2:40 PM · Live from {facility.ehrSource}, updated 1 min ago
+                        </p>
+                      </div>
+
+                      <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-[var(--color-rule)] bg-[var(--color-panel)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--color-ink)]">
+                        <span className="w-2 h-2 rounded-full bg-[#03c1ba] animate-pulse" />
+                        All systems live
+                      </div>
+                    </SectionReveal>
+
+                    {/* 5 KPI Summary Cards */}
+                    <SectionReveal className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                      <MetricSparkCard
+                        index={0}
+                        label="Occupancy"
+                        value={`${bedTotals.occupancyPct}%`}
+                        sublabel={`${bedTotals.occupied} of ${bedTotals.total} beds`}
+                        accentColor="#0075de"
+                        bars={[78, 82, 85, 84, 88, 89, 91, bedTotals.occupancyPct]}
+                        onClick={() => setActiveTab('bed-board')}
+                      />
+                      <MetricSparkCard
+                        index={1}
+                        label="ED boarders"
+                        value={edBoardersCount}
+                        sublabel="Avg wait 4h 12m"
+                        accentColor="#f64932"
+                        bars={[14, 16, 19, 21, 24, 25, 24, edBoardersCount]}
+                        onClick={() => setActiveTab('ed-flow')}
+                      />
+                      <MetricSparkCard
+                        index={2}
+                        label="Discharged"
+                        value={dischargedCount}
+                        sublabel="of 64 expected"
+                        accentColor="#03c1ba"
+                        bars={[6, 10, 14, 17, 20, 23, 25, dischargedCount]}
+                        onClick={() => setActiveTab('discharges')}
+                      />
+                      <MetricSparkCard
+                        index={3}
+                        label="Beds ready"
+                        value={bedTotals.ready}
+                        sublabel={`${bedTotals.cleaning} in cleaning`}
+                        accentColor="#ffb110"
+                        bars={[11, 14, 12, 16, 15, 19, 17, bedTotals.ready]}
+                        onClick={() => setActiveTab('bed-board')}
+                      />
+                      <MetricSparkCard
+                        index={4}
+                        label="Agent actions"
+                        value={agentActionsTotal}
+                        sublabel={`${pendingProposalsCount} need your call`}
+                        accentColor="#a361ff"
+                        bars={[52, 68, 84, 96, 112, 128, 139, agentActionsTotal]}
+                        highlight={pendingProposalsCount > 0}
+                        onClick={() => setActiveTab('agents')}
+                      />
+                    </SectionReveal>
+
+                    {/* Primary 2-Column Workspace */}
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                      <div className="xl:col-span-8 flex flex-col gap-5">
+                        <SectionReveal>
+                          <LiveBedBoard
+                            units={units}
+                            onSelectBed={setSelectedBed}
+                            onSelectUnit={(id) => {
+                              setUnitFilter(id)
+                              setActiveTab('bed-board')
+                            }}
+                          />
+                        </SectionReveal>
+                        <SectionReveal>
+                          <EdBoardersForecast
+                            pendingCount={pendingProposalsCount}
+                            approvedCount={approvedProposalsCount}
+                            currentBoarders={edBoardersCount}
+                          />
+                        </SectionReveal>
+                      </div>
+
+                      <div className="xl:col-span-4 flex flex-col gap-5">
+                        <SectionReveal>
+                          <AgentApprovalQueue
+                            proposals={proposals}
+                            onApprove={handleApproveProposal}
+                            onReview={setReviewProposal}
+                            onOpenInbox={() => setActiveTab('agents')}
+                          />
+                        </SectionReveal>
+                        <SectionReveal>
+                          <AskTernWidget
+                            units={units}
+                            proposals={proposals}
+                            boarders={boarders}
+                          />
+                        </SectionReveal>
+                        <SectionReveal>
+                          <AgentsLiveCard
+                            agents={agents}
+                            onSelectAgent={() => setActiveTab('agents')}
+                          />
+                        </SectionReveal>
+                      </div>
                     </div>
-
-                    <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-[var(--color-rule)] bg-[var(--color-panel)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--color-ink)]">
-                      <span className="w-2 h-2 rounded-full bg-[#03c1ba] animate-pulse" />
-                      All systems live
-                    </div>
-                  </div>
-
-                  {/* 5 KPI Summary Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                    <MetricSparkCard
-                      index={0}
-                      label="Occupancy"
-                      value={`${bedTotals.occupancyPct}%`}
-                      sublabel={`${bedTotals.occupied} of ${bedTotals.total} beds`}
-                      accentColor="#0075de"
-                      bars={[78, 82, 85, 84, 88, 89, 91, bedTotals.occupancyPct]}
-                      onClick={() => setActiveTab('bed-board')}
-                    />
-                    <MetricSparkCard
-                      index={1}
-                      label="ED boarders"
-                      value={edBoardersCount}
-                      sublabel="Avg wait 4h 12m"
-                      accentColor="#f64932"
-                      bars={[14, 16, 19, 21, 24, 25, 24, edBoardersCount]}
-                      onClick={() => setActiveTab('ed-flow')}
-                    />
-                    <MetricSparkCard
-                      index={2}
-                      label="Discharged"
-                      value={dischargedCount}
-                      sublabel="of 64 expected"
-                      accentColor="#03c1ba"
-                      bars={[6, 10, 14, 17, 20, 23, 25, dischargedCount]}
-                      onClick={() => setActiveTab('discharges')}
-                    />
-                    <MetricSparkCard
-                      index={3}
-                      label="Beds ready"
-                      value={bedTotals.ready}
-                      sublabel={`${bedTotals.cleaning} in cleaning`}
-                      accentColor="#ffb110"
-                      bars={[11, 14, 12, 16, 15, 19, 17, bedTotals.ready]}
-                      onClick={() => setActiveTab('bed-board')}
-                    />
-                    <MetricSparkCard
-                      index={4}
-                      label="Agent actions"
-                      value={agentActionsTotal}
-                      sublabel={`${pendingProposalsCount} need your call`}
-                      accentColor="#a361ff"
-                      bars={[52, 68, 84, 96, 112, 128, 139, agentActionsTotal]}
-                      highlight={pendingProposalsCount > 0}
-                      onClick={() => setActiveTab('agents')}
-                    />
-                  </div>
-
-                  {/* Primary 2-Column Workspace */}
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                    <motion.div
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.14, duration: 0.35 }}
-                      className="xl:col-span-8 flex flex-col gap-5"
-                    >
-                      <LiveBedBoard
-                        units={units}
-                        onSelectBed={setSelectedBed}
-                        onSelectUnit={(id) => {
-                          setUnitFilter(id)
-                          setActiveTab('bed-board')
-                        }}
-                      />
-                      <EdBoardersForecast
-                        pendingCount={pendingProposalsCount}
-                        approvedCount={approvedProposalsCount}
-                        currentBoarders={edBoardersCount}
-                      />
-                    </motion.div>
-
-                    <motion.div
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.2, duration: 0.35 }}
-                      className="xl:col-span-4 flex flex-col gap-5"
-                    >
-                      <AgentApprovalQueue
-                        proposals={proposals}
-                        onApprove={handleApproveProposal}
-                        onReview={setReviewProposal}
-                        onOpenInbox={() => setActiveTab('agents')}
-                      />
-                      <AskTernWidget
-                        units={units}
-                        proposals={proposals}
-                        boarders={boarders}
-                      />
-                      <AgentsLiveCard
-                        agents={agents}
-                        onSelectAgent={() => setActiveTab('agents')}
-                      />
-                    </motion.div>
-                  </div>
-                </div>
-              )}
+                  </PageReveal>
+                )}
 
               {activeTab === 'bed-board' && (
                 <BedBoardView
@@ -620,7 +622,8 @@ export function App() {
                   facilityName={facility.name}
                 />
               )}
-            </motion.div>
+              </motion.div>
+            )}
           </AnimatePresence>
         </main>
 

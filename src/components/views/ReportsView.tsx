@@ -1,6 +1,8 @@
 import * as React from 'react'
+import { motion } from 'framer-motion'
 import { Check, Download, FileText } from 'lucide-react'
 import type { HospitalUnit } from '@/data/hospitalData'
+import { PageReveal, SectionReveal } from '@/components/motion/MotionPrimitives'
 import { Button } from '@/components/ui/button'
 
 interface ReportsViewProps {
@@ -42,8 +44,8 @@ export function ReportsView({
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <PageReveal>
+      <SectionReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink)] leading-[34px]">
             Shift reports
@@ -56,7 +58,7 @@ export function ReportsView({
           {exported ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
           {exported ? 'Shift report downloaded' : 'Export shift handoff'}
         </Button>
-      </div>
+      </SectionReveal>
 
       {/* Key Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -65,9 +67,13 @@ export function ReportsView({
           { label: 'EVS bed turnover SLA', value: '41 min', note: 'Target ≤ 45 min · 92% met' },
           { label: 'Discharges before noon', value: '34%', note: '+9% since Discharge Agent live' },
           { label: 'Phone calls avoided', value: `${84 + approvedActionsCount * 4}`, note: 'Automated via Epic ADT' },
-        ].map((card) => (
-          <div
+        ].map((card, idx) => (
+          <motion.div
             key={card.label}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05 + idx * 0.05, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ y: -2 }}
             className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] p-4 shadow-[var(--shadow-paper)]"
           >
             <div className="text-[12.5px] text-[var(--color-muted)]">{card.label}</div>
@@ -75,12 +81,12 @@ export function ReportsView({
               {card.value}
             </div>
             <div className="text-[12px] text-[#047873] dark:text-[#5eead4] mt-1">{card.note}</div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
       {/* Unit Performance Bars */}
-      <div className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] p-5">
+      <SectionReveal className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] p-5">
         <div className="flex items-center gap-2 mb-4">
           <FileText className="w-4 h-4 text-[#0075de]" />
           <h2 className="text-[16px] font-bold text-[var(--color-ink)]">
@@ -103,19 +109,22 @@ export function ReportsView({
                   </span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-[var(--color-warm)] overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${pct}%`, backgroundColor: barColor }}
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${pct}%` }}
+                    transition={{ delay: 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full rounded-full"
+                    style={{ backgroundColor: barColor }}
                   />
                 </div>
               </div>
             )
           })}
         </div>
-      </div>
+      </SectionReveal>
 
       {/* Editorial Handoff Note (Notion Lora serif voice) */}
-      <div className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-warm)] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <SectionReveal className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-warm)] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="text-[12px] font-medium text-[var(--color-muted)] mb-1">
             Charge nurse shift note
@@ -127,7 +136,7 @@ export function ReportsView({
         <span className="text-[12.5px] text-[var(--color-muted)] shrink-0">
           — Maya Torres, RN · 5W
         </span>
-      </div>
-    </div>
+      </SectionReveal>
+    </PageReveal>
   )
 }

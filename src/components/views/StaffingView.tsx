@@ -1,6 +1,8 @@
 import * as React from 'react'
+import { motion } from 'framer-motion'
 import { AlertTriangle, UserPlus, Users } from 'lucide-react'
 import type { StaffingShift } from '@/data/hospitalData'
+import { PageReveal, SectionReveal } from '@/components/motion/MotionPrimitives'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -16,8 +18,8 @@ export function StaffingView({
   onAssignFloatRN,
 }: StaffingViewProps) {
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <PageReveal>
+      <SectionReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink)] leading-[34px]">
             Staffing
@@ -32,9 +34,9 @@ export function StaffingView({
             Float pool available: {floatPoolAvailable} RNs
           </span>
         </div>
-      </div>
+      </SectionReveal>
 
-      <div className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] overflow-hidden">
+      <SectionReveal className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -48,10 +50,16 @@ export function StaffingView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-rule)] text-[13.5px]">
-              {staffing.map((s) => {
+              {staffing.map((s, idx) => {
                 const deficit = s.neededRNs - s.activeRNs
                 return (
-                  <tr key={s.unitId} className="hover:bg-[var(--color-panel)]/70 transition-colors">
+                  <motion.tr
+                    key={s.unitId}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.06 + idx * 0.035, duration: 0.28 }}
+                    className="hover:bg-[var(--color-panel)]/70 transition-colors"
+                  >
                     <td className="py-3 px-4">
                       <span className="font-semibold text-[var(--color-ink)]">{s.unitName}</span>
                       <span className="text-[var(--color-muted)] text-[12px] ml-1.5">
@@ -93,13 +101,13 @@ export function StaffingView({
                         Float +1 RN
                       </Button>
                     </td>
-                  </tr>
+                  </motion.tr>
                 )
               })}
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </SectionReveal>
+    </PageReveal>
   )
 }

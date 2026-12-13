@@ -1,6 +1,8 @@
 import * as React from 'react'
+import { motion } from 'framer-motion'
 import { CheckCircle2, DoorOpen } from 'lucide-react'
 import type { DischargeCase } from '@/data/hospitalData'
+import { PageReveal, SectionReveal } from '@/components/motion/MotionPrimitives'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -19,8 +21,8 @@ export function DischargesView({
   const completedCount = discharges.filter((d) => d.status === 'discharged').length
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <PageReveal>
+      <SectionReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink)] leading-[34px]">
             Discharges
@@ -38,10 +40,10 @@ export function DischargesView({
           <DoorOpen className="w-4 h-4" />
           Fast-track {readyCount} ready discharges
         </Button>
-      </div>
+      </SectionReveal>
 
       {/* Summary strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <SectionReveal className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] p-4 shadow-[var(--shadow-paper)]">
           <div className="text-[12.5px] text-[var(--color-muted)]">Ready for transport</div>
           <div className="text-[26px] font-bold text-[var(--color-ink)] mt-1">{readyCount}</div>
@@ -65,10 +67,10 @@ export function DischargesView({
           </div>
           <div className="text-[12px] text-[var(--color-muted)] mt-0.5">of 64 expected today</div>
         </div>
-      </div>
+      </SectionReveal>
 
       {/* Discharges list */}
-      <div className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] overflow-hidden">
+      <SectionReveal className="rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -82,8 +84,14 @@ export function DischargesView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-rule)] text-[13.5px]">
-              {discharges.map((d) => (
-                <tr key={d.id} className="hover:bg-[var(--color-panel)]/70 transition-colors">
+              {discharges.map((d, idx) => (
+                <motion.tr
+                  key={d.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.08 + idx * 0.03, duration: 0.28 }}
+                  className="hover:bg-[var(--color-panel)]/70 transition-colors"
+                >
                   <td className="py-3 px-4 font-semibold text-[var(--color-ink)]">
                     {d.patientName}
                   </td>
@@ -122,12 +130,12 @@ export function DischargesView({
                       </Button>
                     )}
                   </td>
-                </tr>
+                </motion.tr>
               ))}
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </SectionReveal>
+    </PageReveal>
   )
 }
