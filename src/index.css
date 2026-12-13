@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+/*
+ * Notion — work with a wink design tokens
+ * Faithful color, typography, surface, and elevation system
+ */
+:root {
+  /* Brand & Actions */
+  --color-action: #0075de;
+  --color-secondary: #e6f3fe;
+  --color-link-dark: #005bab;
+  --color-lavender: #eadbfa;
+
+  /* Portrait & Status Accents */
+  --color-portrait-red: #f64932;
+  --color-portrait-red-dark: #e32d14;
+  --color-portrait-blue: #097fe8;
+  --color-portrait-yellow: #ffb110;
+  --color-portrait-yellow-dark: #e89d01;
+
+  /* Utility Pastel Tokens */
+  --color-tile-mint: #ddfcfa;
+  --color-tile-teal: #03c1ba;
+  --color-tile-peach: #ffe9d3;
+  --color-tile-orange: #ff6522;
+  --color-tile-purple: #f7e5ff;
+  --color-tile-violet: #a361ff;
+
+  /* Neutrals */
+  --color-canvas: #ffffff;
+  --color-panel: #f9f9f8;
+  --color-warm: #f6f5f4;
+  --color-rule: #e6e6e6;
+  --color-muted: #757575;
+  --color-text: #1a1a1a;
+  --color-ink: #0d0d0d;
+  --color-black: #000000;
+  --color-pricing-wash: #f2f9ff;
+
+  /* Paper Elevation */
+  --shadow-paper:
+    0px 0.2px 1px 0px rgba(0, 0, 0, 0.01),
+    0px 0.8px 2.9px 0px rgba(0, 0, 0, 0.02),
+    0px 2px 7.8px 0px rgba(0, 0, 0, 0.027),
+    0px 4px 18px 0px rgba(0, 0, 0, 0.04);
+
+  --shadow-card-hover:
+    0px 1px 2px 0px rgba(0, 0, 0, 0.03),
+    0px 4px 14px 0px rgba(0, 0, 0, 0.06);
+
+  /* Fonts */
+  --font-sans: "NotionInter", "Inter", -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-serif: "Lyon Text", "Lora", Georgia, serif;
+  --font-mono: "iA Writer Mono", "IBM Plex Mono", Menlo, Courier, monospace;
+}
+
+.dark {
+  --color-canvas: #141416;
+  --color-panel: #1c1c1f;
+  --color-warm: #232327;
+  --color-rule: rgba(255, 255, 255, 0.1);
+  --color-muted: #9a9aa2;
+  --color-text: #ededf0;
+  --color-ink: #ffffff;
+  --color-black: #ffffff;
+  --color-secondary: rgba(0, 117, 222, 0.18);
+  --color-link-dark: #6bb5ff;
+  --color-lavender: rgba(163, 97, 255, 0.22);
+  --color-pricing-wash: rgba(0, 117, 222, 0.12);
+  --color-tile-mint: rgba(3, 193, 186, 0.16);
+  --color-tile-peach: rgba(255, 101, 34, 0.16);
+  --color-tile-purple: rgba(163, 97, 255, 0.18);
+  --shadow-paper:
+    0px 1px 2px 0px rgba(0, 0, 0, 0.25),
+    0px 4px 18px 0px rgba(0, 0, 0, 0.35);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: "lnum", "locl" 0;
+    background-color: var(--color-canvas);
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-text);
+  }
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif);
+  font-feature-settings: "liga", "lnum", "locl" 0;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  letter-spacing: -0.009em;
+}
+
+.paper-sheet {
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  box-shadow: var(--shadow-paper);
+}
+
+.feature-backing {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+}
+
+.notion-heading-lg {
+  font-weight: 700;
+  letter-spacing: -0.0347em;
+  color: var(--color-ink);
+}
+
+.notion-card-title {
+  font-weight: 700;
+  letter-spacing: -0.0114em;
+  color: var(--color-ink);
+}
+
+.notion-transition {
+  transition: background-color 0.2s cubic-bezier(0.42, 0, 1, 1),
+    color 0.2s cubic-bezier(0.42, 0, 1, 1),
+    box-shadow 0.2s cubic-bezier(0.645, 0.045, 0.355, 1),
+    border-color 0.15s ease;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-rule);
+  border-radius: 9999px;
+}
