@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { motion } from 'framer-motion'
 import { Check, CreditCard, Lock, ShieldCheck, UserRound } from 'lucide-react'
 import { STAFF_USERS } from '@/data/hospitalData'
 import { Button } from '@/components/ui/button'
@@ -10,8 +11,7 @@ interface LockScreenProps {
 }
 
 /**
- * Workstation Lock Screen — inspired by the Tern reel opening
- * Styled with Notion paper canvas, hairline borders, compact 8px actions, and Lora editorial note.
+ * Animated Workstation Lock Screen — inspired by the Tern reel opening
  */
 export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenProps) {
   const [unlocking, setUnlocking] = React.useState<'idle' | 'badge' | 'microsoft' | 'unlocked'>('idle')
@@ -23,23 +23,42 @@ export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenPr
       setUnlocking('unlocked')
       setTimeout(() => {
         onUnlock()
-      }, 450)
+      }, 480)
     }, 520)
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-[var(--color-warm)]/95 backdrop-blur-md">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 1.03, filter: 'blur(8px)' }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-[var(--color-warm)]/95 backdrop-blur-md"
+    >
       {/* Subtle privacy banner */}
-      <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-rule)] bg-[var(--color-canvas)] px-3.5 py-1.5 text-[12.5px] text-[var(--color-muted)] shadow-[var(--shadow-paper)]">
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.08, duration: 0.35 }}
+        className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-rule)] bg-[var(--color-canvas)] px-3.5 py-1.5 text-[12.5px] text-[var(--color-muted)] shadow-[var(--shadow-paper)]"
+      >
         <Lock className="w-3.5 h-3.5 text-[#0075de]" />
         <span>Patient details are hidden while this screen is locked</span>
-      </div>
+      </motion.div>
 
       {/* Main Lock Card */}
-      <div className="w-full max-w-[404px] rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] p-7 relative overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+        className="w-full max-w-[404px] rounded-[12px] border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-[var(--shadow-paper)] p-7 relative overflow-hidden"
+      >
         {/* Small original Notion-style black line-art companion peeking at top-right */}
-        <svg
-          className="absolute -top-1 right-4 w-16 h-12 opacity-80 pointer-events-none text-[var(--color-ink)]"
+        <motion.svg
+          initial={{ y: 8, opacity: 0 }}
+          animate={{ y: 0, opacity: 0.8 }}
+          transition={{ delay: 0.25, duration: 0.5, ease: [0.25, 1, 0.33, 1] }}
+          className="absolute -top-1 right-4 w-16 h-12 pointer-events-none text-[var(--color-ink)]"
           viewBox="0 0 80 56"
           fill="none"
           aria-hidden="true"
@@ -55,7 +74,7 @@ export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenPr
           <circle cx="36.5" cy="18" r="1.2" fill="currentColor" />
           <circle cx="43.5" cy="18" r="1.2" fill="currentColor" />
           <path d="M37.5 22C39 23.5 41 23.5 42.5 22" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
+        </motion.svg>
 
         {/* Brand mark */}
         <div className="flex items-center gap-2 mb-6">
@@ -70,9 +89,12 @@ export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenPr
 
         {/* Nurse identity */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-16 h-16 rounded-full bg-[var(--color-secondary)] border-2 border-[#0075de]/25 text-[var(--color-link-dark)] flex items-center justify-center text-[20px] font-bold tracking-[-0.02em] mb-3">
+          <motion.div
+            whileHover={{ scale: 1.04 }}
+            className="w-16 h-16 rounded-full bg-[var(--color-secondary)] border-2 border-[#0075de]/25 text-[var(--color-link-dark)] flex items-center justify-center text-[20px] font-bold tracking-[-0.02em] mb-3"
+          >
             {currentUser.initials}
-          </div>
+          </motion.div>
           <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[var(--color-ink)] leading-[28px]">
             {currentUser.name}
           </h1>
@@ -84,7 +106,11 @@ export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenPr
         </div>
 
         {switchingUser ? (
-          <div className="flex flex-col gap-2 mb-4">
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col gap-2 mb-4"
+          >
             <div className="text-[12px] font-medium text-[var(--color-muted)] mb-1">
               Select charge nurse workstation profile
             </div>
@@ -112,18 +138,28 @@ export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenPr
             <Button variant="ghost" size="sm" onClick={() => setSwitchingUser(false)} className="mt-1">
               Back
             </Button>
-          </div>
+          </motion.div>
         ) : (
           <div className="flex flex-col gap-3">
-            {/* Badge tap card */}
-            <button
+            {/* Badge tap card with subtle pulse */}
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.985 }}
               disabled={unlocking !== 'idle'}
               onClick={() => triggerUnlock('badge')}
-              className="w-full rounded-[10px] border border-[#0075de]/25 bg-[var(--color-pricing-wash)] hover:bg-[var(--color-secondary)] p-3.5 flex items-center gap-3 text-left notion-transition cursor-pointer disabled:opacity-75"
+              className="w-full rounded-[10px] border border-[#0075de]/25 bg-[var(--color-pricing-wash)] hover:bg-[var(--color-secondary)] p-3.5 flex items-center gap-3 text-left notion-transition cursor-pointer disabled:opacity-75 relative overflow-hidden"
             >
-              <div className="w-10 h-10 rounded-[8px] bg-[#0075de] text-white flex items-center justify-center shrink-0">
-                <CreditCard className="w-5 h-5" />
+              <div className="relative w-10 h-10 rounded-[8px] bg-[#0075de] text-white flex items-center justify-center shrink-0">
+                {unlocking === 'badge' && (
+                  <motion.span
+                    initial={{ scale: 0.8, opacity: 0.8 }}
+                    animate={{ scale: 1.8, opacity: 0 }}
+                    transition={{ repeat: Infinity, duration: 0.9 }}
+                    className="absolute inset-0 rounded-[8px] bg-[#0075de]"
+                  />
+                )}
+                <CreditCard className="w-5 h-5 relative z-10" />
               </div>
               <div className="min-w-0">
                 <div className="text-[14px] font-semibold text-[var(--color-ink)]">
@@ -133,7 +169,7 @@ export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenPr
                   Fastest way back in · Badge {currentUser.badgeId}
                 </div>
               </div>
-            </button>
+            </motion.button>
 
             <div className="flex items-center gap-3 my-0.5">
               <div className="h-px flex-1 bg-[var(--color-rule)]" />
@@ -142,30 +178,35 @@ export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenPr
             </div>
 
             {/* Unlock with Microsoft SSO */}
-            <Button
-              variant={unlocking === 'unlocked' ? 'primary' : 'outline'}
-              onClick={() => triggerUnlock('microsoft')}
-              disabled={unlocking !== 'idle'}
-              className="w-full h-[40px]"
-            >
-              {unlocking === 'unlocked' ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  Unlocked
-                </>
-              ) : (
-                <>
-                  {/* Microsoft 4-square mark */}
-                  <span className="grid grid-cols-2 gap-[1.5px] w-3.5 h-3.5 shrink-0" aria-hidden="true">
-                    <span className="bg-[#f64932]" />
-                    <span className="bg-[#03c1ba]" />
-                    <span className="bg-[#097fe8]" />
-                    <span className="bg-[#ffb110]" />
-                  </span>
-                  {unlocking === 'microsoft' ? 'Verifying Microsoft SSO...' : 'Unlock with Microsoft'}
-                </>
-              )}
-            </Button>
+            <motion.div whileTap={{ scale: 0.985 }}>
+              <Button
+                variant={unlocking === 'unlocked' ? 'primary' : 'outline'}
+                onClick={() => triggerUnlock('microsoft')}
+                disabled={unlocking !== 'idle'}
+                className="w-full h-[40px]"
+              >
+                {unlocking === 'unlocked' ? (
+                  <motion.span
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className="inline-flex items-center gap-2"
+                  >
+                    <Check className="w-4 h-4" />
+                    Unlocked
+                  </motion.span>
+                ) : (
+                  <>
+                    <span className="grid grid-cols-2 gap-[1.5px] w-3.5 h-3.5 shrink-0" aria-hidden="true">
+                      <span className="bg-[#f64932]" />
+                      <span className="bg-[#03c1ba]" />
+                      <span className="bg-[#097fe8]" />
+                      <span className="bg-[#ffb110]" />
+                    </span>
+                    {unlocking === 'microsoft' ? 'Verifying Microsoft SSO...' : 'Unlock with Microsoft'}
+                  </>
+                )}
+              </Button>
+            </motion.div>
 
             <button
               type="button"
@@ -177,12 +218,16 @@ export function LockScreen({ currentUser, onSelectUser, onUnlock }: LockScreenPr
             </button>
           </div>
         )}
-      </div>
+      </motion.div>
 
-      {/* Editorial serif note per Notion design guide */}
-      <p className="font-serif-editorial text-[14px] text-[var(--color-muted)] mt-6 text-center max-w-[380px]">
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.2 }}
+        className="font-serif-editorial text-[14px] text-[var(--color-muted)] mt-6 text-center max-w-[380px]"
+      >
         “Every placement starts with clarity, not six phone calls.”
-      </p>
-    </div>
+      </motion.p>
+    </motion.div>
   )
 }

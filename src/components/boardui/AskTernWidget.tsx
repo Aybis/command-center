@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUp, Sparkles } from 'lucide-react'
 import type { HospitalUnit, AgentProposal, EdBoarder } from '@/data/hospitalData'
 
@@ -6,7 +7,6 @@ interface AskTernWidgetProps {
   units: HospitalUnit[]
   proposals: AgentProposal[]
   boarders: EdBoarder[]
-  onQuickNavigate?: (tab: 'bed-board' | 'discharges' | 'ed-flow') => void
 }
 
 const SUGGESTED_PROMPTS = [
@@ -16,12 +16,11 @@ const SUGGESTED_PROMPTS = [
 ]
 
 /**
- * BoardUI Agentic Composer ("Ask Tern")
- * Answers questions dynamically from live hospital state.
+ * BoardUI Agentic Composer ("Ask Tern") with animated response cards
  */
 export function AskTernWidget({ units, proposals, boarders }: AskTernWidgetProps) {
   const [query, setQuery] = React.useState('')
-  const [history, setHistory] = React.useState<Array<{ q: string; a: string }>>([])
+  const [history, setHistory] = React.useState<Array<{ id: number; q: string; a: string }>>([])
 
   const generateAnswer = (text: string): string => {
     const lower = text.toLowerCase()
@@ -48,7 +47,7 @@ export function AskTernWidget({ units, proposals, boarders }: AskTernWidgetProps
     const q = (promptText ?? query).trim()
     if (!q) return
     const a = generateAnswer(q)
-    setHistory((prev) => [{ q, a }, ...prev].slice(0, 3))
+    setHistory((prev) => [{ id: Date.now(), q, a }, ...prev].slice(0, 3))
     setQuery('')
   }
 
@@ -82,43 +81,52 @@ export function AskTernWidget({ units, proposals, boarders }: AskTernWidgetProps
           placeholder="Ask about beds, patients or plans"
           className="w-full bg-transparent text-[13.5px] text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:outline-none py-1"
         />
-        <button
+        <motion.button
+          whileTap={{ scale: 0.92 }}
           type="submit"
           aria-label="Send prompt"
           className="w-7 h-7 rounded-[6px] bg-[#0075de] hover:bg-[#005bab] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
         >
           <ArrowUp className="w-3.5 h-3.5" />
-        </button>
+        </motion.button>
       </form>
 
       <div className="flex flex-col gap-1.5">
         {SUGGESTED_PROMPTS.map((prompt) => (
-          <button
+          <motion.button
             key={prompt}
+            whileHover={{ x: 2 }}
+            whileTap={{ scale: 0.99 }}
             type="button"
             onClick={() => handleSubmit(prompt)}
             className="text-left text-[12.5px] px-3 py-2 rounded-[8px] border border-[var(--color-rule)] bg-[var(--color-panel)]/70 hover:bg-[var(--color-secondary)] hover:text-[var(--color-link-dark)] hover:border-[#0075de]/30 text-[var(--color-text)] notion-transition cursor-pointer"
           >
             {prompt}
-          </button>
+          </motion.button>
         ))}
       </div>
 
-      {history.length > 0 && (
-        <div className="pt-2 border-t border-[var(--color-rule)] flex flex-col gap-2.5">
-          {history.map((entry, idx) => (
-            <div
-              key={idx}
-              className="rounded-[8px] bg-[var(--color-pricing-wash)] border border-[#0075de]/15 p-3 text-[12.5px] leading-[18px]"
-            >
-              <div className="font-semibold text-[var(--color-ink)] mb-1">
-                {entry.q}
-              </div>
-              <div className="text-[var(--color-text)]">{entry.a}</div>
-            </div>
-          ))}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {history.length > 0 && (
+          <div className="pt-2 border-t border-[var(--color-rule)] flex flex-col gap-2.5">
+            {history.map((entry) => (
+              <motion.div
+                key={entry.id}
+                initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25, ease: [0.25, 1, 0.33, 1] }}
+                className="rounded-[8px] bg-[var(--color-pricing-wash)] border border-[#0075de]/15 p-3 text-[12.5px] leading-[18px]"
+              >
+                <div className="font-semibold text-[var(--color-ink)] mb-1">
+                  {entry.q}
+                </div>
+                <div className="text-[var(--color-text)]">{entry.a}</div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { CheckCircle2, Moon, Search, Sun } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { CheckCircle2, Search } from 'lucide-react'
 import {
   createInitialUnits,
   FACILITIES,
@@ -17,6 +18,7 @@ import {
   type NavTab,
 } from '@/data/hospitalData'
 import { LockScreen } from '@/components/LockScreen'
+import { Sidebar } from '@/components/Sidebar'
 import { TopNav } from '@/components/TopNav'
 import { MetricSparkCard } from '@/components/boardui/MetricSparkCard'
 import { AgentApprovalQueue } from '@/components/boardui/AgentApprovalQueue'
@@ -40,6 +42,8 @@ export function App() {
   const [locked, setLocked] = React.useState(true)
   const [theme, setTheme] = React.useState<'light' | 'dark'>('light')
   const [activeTab, setActiveTab] = React.useState<NavTab>('command')
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = React.useState(false)
   const [facility, setFacility] = React.useState(FACILITIES[0])
   const [currentUser, setCurrentUser] = React.useState(STAFF_USERS[0])
 
@@ -136,6 +140,7 @@ export function App() {
 
   const pendingProposalsCount = proposals.filter((p) => p.status === 'pending').length
   const approvedProposalsCount = proposals.filter((p) => p.status === 'approved').length
+  const pendingTransfersCount = transfers.filter((t) => t.status === 'pending').length
 
   // Core action: Approve an Agent Proposal (one-click flow)
   const handleApproveProposal = (proposalId: string) => {
@@ -157,9 +162,7 @@ export function App() {
       })
     )
 
-    // Apply concrete clinical side effects to live board
     if (proposalId === 'prop-1') {
-      // Place 6 boarders on 5W and 6W -> convert 6 held beds to occupied
       setUnits((prev) =>
         prev.map((u) => {
           if (u.id !== 'medsurg-5w' && u.id !== 'medsurg-6w') return u
@@ -185,7 +188,6 @@ export function App() {
       )
       setEdBoardersCount((n) => Math.max(0, n - 6))
     } else if (proposalId === 'prop-2') {
-      // Fast-track 5 discharges on 6W
       setDischarges((prev) =>
         prev.map((d) => (d.unitId === 'medsurg-6w' ? { ...d, status: 'discharged' } : d))
       )
@@ -276,7 +278,8 @@ export function App() {
             ? {
                 ...b,
                 status: nextStatus,
-                patientName: nextStatus === 'occupied' ? b.patientName ?? 'Assigned Patient' : undefined,
+                patientName:
+                  nextStatus === 'occupied' ? b.patientName ?? 'Assigned Patient' : undefined,
                 heldFor: nextStatus === 'held' ? 'Manual charge nurse hold' : undefined,
                 cleaningEtaMin: nextStatus === 'cleaning' ? 30 : undefined,
                 blockedReason: nextStatus === 'blocked' ? 'Manual block' : undefined,
@@ -356,7 +359,6 @@ export function App() {
     )
   }
 
-  // Search results for global Cmd+K modal
   const searchResults = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return { beds: [] as Bed[], proposals: proposals.slice(0, 3) }
@@ -379,263 +381,279 @@ export function App() {
   }, [searchQuery, units, proposals])
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-text)]">
-      {/* Workstation Lock Screen */}
-      {locked && (
-        <LockScreen
-          currentUser={currentUser}
-          onSelectUser={setCurrentUser}
-          onUnlock={() => setLocked(false)}
-        />
-      )}
+    <div className="min-h-screen flex bg-[var(--color-canvas)] text-[var(--color-text)]">
+      {/* Animated Workstation Lock Screen */}
+      <AnimatePresence>
+        {locked && (
+          <LockScreen
+            currentUser={currentUser}
+            onSelectUser={setCurrentUser}
+            onUnlock={() => setLocked(false)}
+          />
+        )}
+      </AnimatePresence>
 
-      {/* Persistent Global Navigation */}
-      <TopNav
+      {/* Collapsible Left Sidebar Navigation */}
+      <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        pendingAgentCount={pendingProposalsCount}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+        mobileOpen={mobileSidebarOpen}
+        onCloseMobile={() => setMobileSidebarOpen(false)}
         facility={facility}
         onSelectFacility={(f) => {
           setFacility(f)
           showToast(`Switched campus to ${f.name}`)
         }}
         currentUser={currentUser}
-        notifications={notifications}
-        onMarkNotificationRead={(id) =>
-          setNotifications((prev) =>
-            prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-          )
-        }
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenSettings={() => setSettingsOpen(true)}
+        pendingAgentCount={pendingProposalsCount}
+        edBoardersCount={edBoardersCount}
+        pendingTransfersCount={pendingTransfersCount}
+        theme={theme}
+        onSetTheme={setTheme}
         onLockStation={() => setLocked(true)}
       />
 
-      {/* Main Content Stage */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20">
-        {activeTab === 'command' && (
-          <div className="flex flex-col gap-5">
-            {/* Command Center Header */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <h1 className="text-[30px] sm:text-[34px] font-bold tracking-[-0.0347em] leading-[38px] text-[var(--color-ink)]">
-                  Command center
-                </h1>
-                <p className="text-[13.5px] text-[var(--color-muted)] mt-1">
-                  Fri, Nov 20 · 2:40 PM · Live from {facility.ehrSource}, updated 1 min ago
-                </p>
-              </div>
+      {/* Right Workspace Column (Slim Top Utility Header + Animated Main Stage + Footer) */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+        <TopNav
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          facility={facility}
+          notifications={notifications}
+          onMarkNotificationRead={(id) =>
+            setNotifications((prev) =>
+              prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+            )
+          }
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onLockStation={() => setLocked(true)}
+          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+        />
 
-              <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-[var(--color-rule)] bg-[var(--color-panel)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--color-ink)]">
-                <span className="w-2 h-2 rounded-full bg-[#03c1ba] animate-pulse" />
-                All systems live
-              </div>
-            </div>
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.25, 1, 0.33, 1] }}
+            >
+              {activeTab === 'command' && (
+                <div className="flex flex-col gap-5">
+                  {/* Command Center Header */}
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                      <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.0347em] leading-[36px] text-[var(--color-ink)]">
+                        Command center
+                      </h1>
+                      <p className="text-[13.5px] text-[var(--color-muted)] mt-1">
+                        Fri, Nov 20 · 2:40 PM · Live from {facility.ehrSource}, updated 1 min ago
+                      </p>
+                    </div>
 
-            {/* 5 KPI Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-              <MetricSparkCard
-                label="Occupancy"
-                value={`${bedTotals.occupancyPct}%`}
-                sublabel={`${bedTotals.occupied} of ${bedTotals.total} beds`}
-                accentColor="#0075de"
-                bars={[78, 82, 85, 84, 88, 89, 91, bedTotals.occupancyPct]}
-                onClick={() => setActiveTab('bed-board')}
-              />
-              <MetricSparkCard
-                label="ED boarders"
-                value={edBoardersCount}
-                sublabel="Avg wait 4h 12m"
-                accentColor="#f64932"
-                bars={[14, 16, 19, 21, 24, 25, 24, edBoardersCount]}
-                onClick={() => setActiveTab('ed-flow')}
-              />
-              <MetricSparkCard
-                label="Discharged"
-                value={dischargedCount}
-                sublabel="of 64 expected"
-                accentColor="#03c1ba"
-                bars={[6, 10, 14, 17, 20, 23, 25, dischargedCount]}
-                onClick={() => setActiveTab('discharges')}
-              />
-              <MetricSparkCard
-                label="Beds ready"
-                value={bedTotals.ready}
-                sublabel={`${bedTotals.cleaning} in cleaning`}
-                accentColor="#ffb110"
-                bars={[11, 14, 12, 16, 15, 19, 17, bedTotals.ready]}
-                onClick={() => setActiveTab('bed-board')}
-              />
-              <MetricSparkCard
-                label="Agent actions"
-                value={agentActionsTotal}
-                sublabel={`${pendingProposalsCount} need your call`}
-                accentColor="#a361ff"
-                bars={[52, 68, 84, 96, 112, 128, 139, agentActionsTotal]}
-                highlight={pendingProposalsCount > 0}
-                onClick={() => setActiveTab('agents')}
-              />
-            </div>
+                    <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-[var(--color-rule)] bg-[var(--color-panel)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--color-ink)]">
+                      <span className="w-2 h-2 rounded-full bg-[#03c1ba] animate-pulse" />
+                      All systems live
+                    </div>
+                  </div>
 
-            {/* Primary 2-Column Workspace */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-              {/* Left 8 Columns: Live Bed Board + ED Boarders Forecast */}
-              <div className="xl:col-span-8 flex flex-col gap-5">
-                <LiveBedBoard
+                  {/* 5 KPI Summary Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                    <MetricSparkCard
+                      index={0}
+                      label="Occupancy"
+                      value={`${bedTotals.occupancyPct}%`}
+                      sublabel={`${bedTotals.occupied} of ${bedTotals.total} beds`}
+                      accentColor="#0075de"
+                      bars={[78, 82, 85, 84, 88, 89, 91, bedTotals.occupancyPct]}
+                      onClick={() => setActiveTab('bed-board')}
+                    />
+                    <MetricSparkCard
+                      index={1}
+                      label="ED boarders"
+                      value={edBoardersCount}
+                      sublabel="Avg wait 4h 12m"
+                      accentColor="#f64932"
+                      bars={[14, 16, 19, 21, 24, 25, 24, edBoardersCount]}
+                      onClick={() => setActiveTab('ed-flow')}
+                    />
+                    <MetricSparkCard
+                      index={2}
+                      label="Discharged"
+                      value={dischargedCount}
+                      sublabel="of 64 expected"
+                      accentColor="#03c1ba"
+                      bars={[6, 10, 14, 17, 20, 23, 25, dischargedCount]}
+                      onClick={() => setActiveTab('discharges')}
+                    />
+                    <MetricSparkCard
+                      index={3}
+                      label="Beds ready"
+                      value={bedTotals.ready}
+                      sublabel={`${bedTotals.cleaning} in cleaning`}
+                      accentColor="#ffb110"
+                      bars={[11, 14, 12, 16, 15, 19, 17, bedTotals.ready]}
+                      onClick={() => setActiveTab('bed-board')}
+                    />
+                    <MetricSparkCard
+                      index={4}
+                      label="Agent actions"
+                      value={agentActionsTotal}
+                      sublabel={`${pendingProposalsCount} need your call`}
+                      accentColor="#a361ff"
+                      bars={[52, 68, 84, 96, 112, 128, 139, agentActionsTotal]}
+                      highlight={pendingProposalsCount > 0}
+                      onClick={() => setActiveTab('agents')}
+                    />
+                  </div>
+
+                  {/* Primary 2-Column Workspace */}
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.14, duration: 0.35 }}
+                      className="xl:col-span-8 flex flex-col gap-5"
+                    >
+                      <LiveBedBoard
+                        units={units}
+                        onSelectBed={setSelectedBed}
+                        onSelectUnit={(id) => {
+                          setUnitFilter(id)
+                          setActiveTab('bed-board')
+                        }}
+                      />
+                      <EdBoardersForecast
+                        pendingCount={pendingProposalsCount}
+                        approvedCount={approvedProposalsCount}
+                        currentBoarders={edBoardersCount}
+                      />
+                    </motion.div>
+
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.2, duration: 0.35 }}
+                      className="xl:col-span-4 flex flex-col gap-5"
+                    >
+                      <AgentApprovalQueue
+                        proposals={proposals}
+                        onApprove={handleApproveProposal}
+                        onReview={setReviewProposal}
+                        onOpenInbox={() => setActiveTab('agents')}
+                      />
+                      <AskTernWidget
+                        units={units}
+                        proposals={proposals}
+                        boarders={boarders}
+                      />
+                      <AgentsLiveCard
+                        agents={agents}
+                        onSelectAgent={() => setActiveTab('agents')}
+                      />
+                    </motion.div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'bed-board' && (
+                <BedBoardView
                   units={units}
+                  selectedUnitFilter={unitFilter}
+                  onSelectUnitFilter={setUnitFilter}
                   onSelectBed={setSelectedBed}
-                  onSelectUnit={(id) => {
-                    setUnitFilter(id)
-                    setActiveTab('bed-board')
-                  }}
+                  onUpdateBedStatus={handleUpdateBedStatus}
                 />
-                <EdBoardersForecast
-                  pendingCount={pendingProposalsCount}
-                  approvedCount={approvedProposalsCount}
-                  currentBoarders={edBoardersCount}
-                />
-              </div>
+              )}
 
-              {/* Right 4 Columns: Needs your call + Ask Tern + Agents live */}
-              <div className="xl:col-span-4 flex flex-col gap-5">
-                <AgentApprovalQueue
-                  proposals={proposals}
-                  onApprove={handleApproveProposal}
-                  onReview={setReviewProposal}
-                  onOpenInbox={() => setActiveTab('agents')}
-                />
-                <AskTernWidget
-                  units={units}
-                  proposals={proposals}
+              {activeTab === 'ed-flow' && (
+                <EdFlowView
                   boarders={boarders}
+                  pendingAgentCount={pendingProposalsCount}
+                  approvedAgentCount={approvedProposalsCount}
+                  onPlaceBoarder={handlePlaceBoarder}
                 />
-                <AgentsLiveCard
+              )}
+
+              {activeTab === 'discharges' && (
+                <DischargesView
+                  discharges={discharges}
+                  onCompleteDischarge={handleCompleteDischarge}
+                  onFastTrackAllReady={handleFastTrackAllReady}
+                />
+              )}
+
+              {activeTab === 'transfers' && (
+                <TransfersView
+                  transfers={transfers}
+                  onUpdateTransfer={handleUpdateTransfer}
+                />
+              )}
+
+              {activeTab === 'staffing' && (
+                <StaffingView
+                  staffing={staffing}
+                  floatPoolAvailable={floatPool}
+                  onAssignFloatRN={handleAssignFloatRN}
+                />
+              )}
+
+              {activeTab === 'agents' && (
+                <AgentsView
+                  proposals={proposals}
                   agents={agents}
-                  onSelectAgent={() => setActiveTab('agents')}
+                  onApproveProposal={handleApproveProposal}
+                  onDismissProposal={handleDismissProposal}
+                  onReviewProposal={setReviewProposal}
+                  onToggleAgentStatus={handleToggleAgentStatus}
                 />
-              </div>
-            </div>
-          </div>
-        )}
+              )}
 
-        {activeTab === 'bed-board' && (
-          <BedBoardView
-            units={units}
-            selectedUnitFilter={unitFilter}
-            onSelectUnitFilter={setUnitFilter}
-            onSelectBed={setSelectedBed}
-            onUpdateBedStatus={handleUpdateBedStatus}
-          />
-        )}
+              {activeTab === 'reports' && (
+                <ReportsView
+                  units={units}
+                  approvedActionsCount={approvedProposalsCount}
+                  facilityName={facility.name}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
 
-        {activeTab === 'ed-flow' && (
-          <EdFlowView
-            boarders={boarders}
-            pendingAgentCount={pendingProposalsCount}
-            approvedAgentCount={approvedProposalsCount}
-            onPlaceBoarder={handlePlaceBoarder}
-          />
-        )}
-
-        {activeTab === 'discharges' && (
-          <DischargesView
-            discharges={discharges}
-            onCompleteDischarge={handleCompleteDischarge}
-            onFastTrackAllReady={handleFastTrackAllReady}
-          />
-        )}
-
-        {activeTab === 'transfers' && (
-          <TransfersView
-            transfers={transfers}
-            onUpdateTransfer={handleUpdateTransfer}
-          />
-        )}
-
-        {activeTab === 'staffing' && (
-          <StaffingView
-            staffing={staffing}
-            floatPoolAvailable={floatPool}
-            onAssignFloatRN={handleAssignFloatRN}
-          />
-        )}
-
-        {activeTab === 'agents' && (
-          <AgentsView
-            proposals={proposals}
-            agents={agents}
-            onApproveProposal={handleApproveProposal}
-            onDismissProposal={handleDismissProposal}
-            onReviewProposal={setReviewProposal}
-            onToggleAgentStatus={handleToggleAgentStatus}
-          />
-        )}
-
-        {activeTab === 'reports' && (
-          <ReportsView
-            units={units}
-            approvedActionsCount={approvedProposalsCount}
-            facilityName={facility.name}
-          />
-        )}
-      </main>
-
-      {/* Quiet Editorial Footer per Notion design guide */}
-      <footer className="border-t border-[var(--color-rule)] bg-[var(--color-warm)]/60 pt-6 pb-20 sm:pb-6 px-4 sm:px-8 sm:pr-44">
-        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-6 h-6 rounded-[6px] bg-[var(--color-ink)] text-[var(--color-canvas)] flex items-center justify-center font-bold text-[12px]">
-              T
-            </div>
-            <p className="font-serif-editorial text-[14px] text-[var(--color-muted)]">
+        {/* Quiet Editorial Footer per Notion design guide */}
+        <footer className="border-t border-[var(--color-rule)] bg-[var(--color-warm)]/60 py-5 px-4 sm:px-8">
+          <div className="max-w-[1360px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+            <p className="font-serif-editorial text-[13.5px] text-[var(--color-muted)]">
               Software that keeps the floor calm, so charge nurses stay with patients.
             </p>
+            <div className="text-[12px] text-[var(--color-muted)] flex items-center gap-3">
+              <span>{facility.name}</span>
+              <span>·</span>
+              <span>Epic ADT HL7 v2.5 live</span>
+            </div>
           </div>
-          <div className="text-[12px] text-[var(--color-muted)] flex items-center gap-4">
-            <span>{facility.name}</span>
-            <span>·</span>
-            <span>Epic ADT HL7 v2.5 live</span>
-          </div>
-        </div>
-      </footer>
-
-      {/* Floating Light / Dark Theme Switcher Pill (as shown in the reel) */}
-      <div className="fixed bottom-4 right-4 z-40 inline-flex items-center rounded-full border border-[var(--color-rule)] bg-[var(--color-canvas)] shadow-lg p-1">
-        <button
-          type="button"
-          onClick={() => setTheme('light')}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium cursor-pointer transition-colors',
-            theme === 'light'
-              ? 'bg-[var(--color-ink)] text-[var(--color-canvas)]'
-              : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-          )}
-        >
-          <Sun className="w-3.5 h-3.5" />
-          Light
-        </button>
-        <button
-          type="button"
-          onClick={() => setTheme('dark')}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium cursor-pointer transition-colors',
-            theme === 'dark'
-              ? 'bg-[var(--color-ink)] text-[var(--color-canvas)]'
-              : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-          )}
-        >
-          <Moon className="w-3.5 h-3.5" />
-          Dark
-        </button>
+        </footer>
       </div>
 
-      {/* Live Toast Feedback */}
-      {toast && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-ink)] text-[var(--color-canvas)] px-4 py-2.5 text-[13.5px] font-medium shadow-xl">
-          <CheckCircle2 className="w-4 h-4 text-[#03c1ba]" />
-          <span>{toast}</span>
-        </div>
-      )}
+      {/* Animated Toast Feedback */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-[10px] border border-[var(--color-rule)] bg-[var(--color-ink)] text-[var(--color-canvas)] px-4 py-2.5 text-[13.5px] font-medium shadow-xl"
+          >
+            <CheckCircle2 className="w-4 h-4 text-[#03c1ba]" />
+            <span>{toast}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modal 1: Review Agent Proposal */}
       <Dialog

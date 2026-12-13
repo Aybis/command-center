@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { motion } from 'framer-motion'
 import { Clock, ShieldCheck, TrendingDown } from 'lucide-react'
 import { FORECAST_12H, FORECAST_24H } from '@/data/hospitalData'
 import { cn } from '@/lib/utils'
@@ -203,13 +204,17 @@ export function EdBoardersForecast({
             />
 
             {/* With plan solid Action Blue line */}
-            <path
+            <motion.path
+              key={`line-${horizon}-${approvedCount}`}
               d={withPlanPath}
               fill="none"
               stroke="#0075de"
               strokeWidth="2.25"
               strokeLinecap="round"
               strokeLinejoin="round"
+              initial={{ pathLength: 0, opacity: 0.4 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
             />
 
             {/* Points */}
